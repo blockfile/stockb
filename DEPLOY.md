@@ -1,12 +1,12 @@
 # Deploying stockb to Ubuntu 24.04
 
-Site: **https://stockb.example** · API: **https://api.stockb.example**
+Site: **https://stockback.finance** · API: **https://api.stockback.finance**
 
 Two PM2 processes over one MongoDB, from `/var/www/stockb`:
 
 | Process | Port | Reachable from |
 | --- | --- | --- |
-| `stockb-api` (`server.js`) | 3000 | the internet, via nginx → `api.stockb.example` |
+| `stockb-api` (`server.js`) | 3000 | the internet, via nginx → `api.stockback.finance` |
 | `stockb-bot` (`bot.js`) | 3100 | **localhost only** — never proxied |
 
 The bot holds the wallet key and `POST /run` pays real money out, so its port
@@ -24,8 +24,8 @@ transfer graph. The **disperser is per-project**: it is the recorded sender of
 every payout, so sharing one links the projects on any bubblemap. Deploy one at
 go-live with `node scripts/deploy-disperser-v2.js --confirm`.
 
-**Before you start:** point a DNS `A` record for `api.stockb.example` at the
-server's public IP and let it propagate (`dig +short api.stockb.example`). Certbot
+**Before you start:** point a DNS `A` record for `api.stockback.finance` at the
+server's public IP and let it propagate (`dig +short api.stockback.finance`). Certbot
 cannot issue a certificate until it resolves.
 
 ## 1. Base prep
@@ -181,7 +181,7 @@ MAX_STOCK_BUY_LOSS_PCT=5
 MONGODB_URI=                   # from step 4
 MONGODB_DB=stockb
 API_KEY=                       # any long random string; guards the bot's /run
-CORS_ORIGINS=https://stockb.example,https://www.stockb.example
+CORS_ORIGINS=https://stockback.finance,https://www.stockback.finance
 ```
 
 Generate the API key rather than inventing one:
@@ -230,11 +230,11 @@ apt install -y nginx
 This proxies **only** port 3000. The bot's 3100 is deliberately absent.
 
 ```bash
-tee /etc/nginx/sites-available/api.stockb.example > /dev/null <<'NGINX'
+tee /etc/nginx/sites-available/api.stockback.finance > /dev/null <<'NGINX'
 server {
     listen 80;
     listen [::]:80;
-    server_name api.stockb.example;
+    server_name api.stockback.finance;
 
     access_log /var/log/nginx/stockb.access.log;
     error_log  /var/log/nginx/stockb.error.log;
@@ -255,24 +255,24 @@ server {
 }
 NGINX
 
-ln -s /etc/nginx/sites-available/api.stockb.example /etc/nginx/sites-enabled/
+ln -s /etc/nginx/sites-available/api.stockback.finance /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl reload nginx
-curl http://api.stockb.example/health
+curl http://api.stockback.finance/health
 ```
 
 ## 9. Certbot / HTTPS
 
-The site is HTTPS, so the API must be — a browser on `https://stockb.example`
-refuses to fetch `http://api.stockb.example` as mixed content.
+The site is HTTPS, so the API must be — a browser on `https://stockback.finance`
+refuses to fetch `http://api.stockback.finance` as mixed content.
 
 ```bash
 snap install core && snap refresh core
 snap install --classic certbot
 ln -sf /snap/bin/certbot /usr/bin/certbot
 
-certbot --nginx -d api.stockb.example --redirect \
+certbot --nginx -d api.stockback.finance --redirect \
   -m you@example.com --agree-tos --no-eff-email
 
 certbot renew --dry-run
@@ -282,17 +282,17 @@ systemctl list-timers | grep certbot
 ## 10. Verify
 
 ```bash
-curl https://api.stockb.example/health
-curl https://api.stockb.example/token
-curl https://api.stockb.example/stats
-curl "https://api.stockb.example/rewards?limit=5"
+curl https://api.stockback.finance/health
+curl https://api.stockback.finance/token
+curl https://api.stockback.finance/stats
+curl "https://api.stockback.finance/rewards?limit=5"
 
 # CORS — must echo the site's origin back
-curl -s -H "Origin: https://stockb.example" -D- -o /dev/null \
-  https://api.stockb.example/stats | grep -i access-control-allow-origin
+curl -s -H "Origin: https://stockback.finance" -D- -o /dev/null \
+  https://api.stockback.finance/stats | grep -i access-control-allow-origin
 
 # The bot must NOT be reachable from outside
-curl -m 5 http://api.stockb.example:3100/status   # must fail or time out
+curl -m 5 http://api.stockback.finance:3100/status   # must fail or time out
 ```
 
 A 403 on the CORS check means the origin is missing from `CORS_ORIGINS` — the
@@ -303,7 +303,7 @@ normaliser reads `json.data ?? json.rewards ?? json` and throws on anything that
 is not an array, so a missing `data` renders as "Unexpected rewards payload
 shape" against a perfectly healthy API.
 
-Then point the site at it (`VITE_API_BASE_URL=https://api.stockb.example`,
+Then point the site at it (`VITE_API_BASE_URL=https://api.stockback.finance`,
 `VITE_USE_MOCK=false`) and redeploy the frontend.
 
 ## 11. Dry run
@@ -412,8 +412,8 @@ pm2 restart stockb-api stockb-bot --update-env
 # process, but BOTH processes connect to MongoDB before they listen — on a
 # hosted URI that is a remote round trip. A curl on the next line gets a 502
 # from nginx, or an empty body, from an API that is starting perfectly normally.
-until curl -sf https://api.stockb.example/health >/dev/null; do sleep 1; done
-curl -s https://api.stockb.example/stats | head -c 200
+until curl -sf https://api.stockback.finance/health >/dev/null; do sleep 1; done
+curl -s https://api.stockback.finance/stats | head -c 200
 ```
 
 ## Operational watch-list

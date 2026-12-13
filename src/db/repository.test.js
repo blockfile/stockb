@@ -124,3 +124,22 @@ test('total rewarded sums every payout at the NVDA it stood for, whatever stock 
   const total = await repo.getRewardedQuoteTotal(QUOTE);
   assert.ok(Math.abs(total.totalUi - before.totalUi - 5) < 1e-9, '2 NVDA + 3 NVDA worth of AAPL');
 });
+
+test('stock totals sum shares, NVDA value and distinct holders per paid token, real payouts only', async () => {
+  const QUOTE = '0xquote-top-test';
+  const STOCK = '0xstock-top-test';
+  const cycleId = await repo.createCycle({ dryRun: false });
+  // Two holders paid in the stock, one of them twice.
+  await repo.addAirdrop({ cycleId, rewardToken: STOCK, symbol: 'TSLA', recipient: '0xa', amountRaw: '1', amountUi: 0.5, quoteRaw: '2', quoteUi: 2, signature: REAL_TX, status: 'ok' });
+  await repo.addAirdrop({ cycleId, rewardToken: STOCK, symbol: 'TSLA', recipient: '0xa', amountRaw: '1', amountUi: 0.25, quoteRaw: '1', quoteUi: 1, signature: REAL_TX, status: 'ok' });
+  await repo.addAirdrop({ cycleId, rewardToken: STOCK, symbol: 'TSLA', recipient: '0xb', amountRaw: '1', amountUi: 0.25, quoteRaw: '1', quoteUi: 1, signature: REAL_TX, status: 'ok' });
+  // Neither a failed send nor a simulated one counts.
+  await repo.addAirdrop({ cycleId, rewardToken: STOCK, symbol: 'TSLA', recipient: '0xc', amountRaw: '9', amountUi: 9, quoteRaw: '9', quoteUi: 9, signature: null, status: 'failed' });
+  await repo.addAirdrop({ cycleId, rewardToken: STOCK, symbol: 'TSLA', recipient: '0xd', amountRaw: '9', amountUi: 9, quoteRaw: '9', quoteUi: 9, signature: 'airdrop_sim', status: 'ok' });
+  // Written before stock rewards: paid in the quote token itself, no quote_ui or symbol.
+  await repo.addAirdrop({ cycleId, rewardToken: QUOTE, recipient: '0xe', amountRaw: '3', amountUi: 3, signature: REAL_TX, status: 'ok' });
+
+  const totals = await repo.getStockTotals(QUOTE);
+  assert.deepStrictEqual(totals.find((t) => t.token === STOCK), { token: STOCK, symbol: 'TSLA', shares: 1, nvdaValue: 4, holders: 2, sends: 3 });
+  assert.deepStrictEqual(totals.find((t) => t.token === QUOTE), { token: QUOTE, symbol: null, shares: 3, nvdaValue: 3, holders: 1, sends: 1 });
+});

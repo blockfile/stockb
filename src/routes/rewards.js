@@ -42,6 +42,7 @@ async function buildMeter() {
   return { accumulated_usd: accumulated, threshold_usd: threshold, status };
 }
 const { getFeedPage, parseCursor } = require('../services/rewardsfeed');
+const { getQuotePrice } = require('../services/quoteprice');
 
 const router = express.Router();
 
@@ -62,8 +63,14 @@ function parseQuery(query = {}) {
   return { cursor, limit };
 }
 
+/** Pure: the NVDA a payout stood for, in dollars to the cent; null when either side is unknown. */
+function usdOf(nvdaValue, nvdaUsd) {
+  if (!(Number.isFinite(nvdaValue) && Number.isFinite(nvdaUsd) && nvdaUsd > 0)) return null;
+  return Math.round(nvdaValue * nvdaUsd * 100) / 100;
+}
+
 /** Pure: a feed row (`at` in epoch ms) -> the site's transaction (ISO `timestamp`). */
-function toTransaction(row) {
+function toTransaction(row, nvdaUsd = null) {
   return {
     id: row.id,
     wallet: row.wallet,
@@ -72,14 +79,17 @@ function toTransaction(row) {
     txUrl: row.txUrl,
     timestamp: row.at === null ? null : new Date(row.at).toISOString(),
     // Which stock `amount` is in: holders are paid in different stocks, so a
-    // site must label each row rather than append one fixed ticker.
-    ...(row.symbol ? { symbol: row.symbol, token: row.token ?? null, nvdaValue: row.nvdaValue ?? null } : {}),
+    // site must label each row rather than append one fixed ticker. `usd` is
+    // what the StockB site shows per payout; valued like /stats' total.
+    ...(row.symbol
+      ? { symbol: row.symbol, token: row.token ?? null, nvdaValue: row.nvdaValue ?? null, usd: usdOf(row.nvdaValue, nvdaUsd) }
+      : {}),
   };
 }
 
 /** Pure: the cached page -> the response body, serving both shapes. */
-function presentPage(page) {
-  const transactions = page.rows.map(toTransaction);
+function presentPage(page, { nvdaUsd = null } = {}) {
+  const transactions = page.rows.map((row) => toTransaction(row, nvdaUsd));
   return {
     // Three names for one list, because the frontends in this lineage disagree
     // about which to read and none of them falls back to the others:
@@ -110,13 +120,15 @@ router.get('/rewards', async (req, res) => {
   }
 
   try {
-    const [page, meter] = await Promise.all([
+    const [page, meter, nvdaUsd] = await Promise.all([
       getFeedPage(q.cursor, q.limit),
       // The site draws its fee meter from the same call as the feed, so serve
       // both together rather than making it poll twice.
       buildMeter().catch(() => null),
+      // Cached; without it the payouts still serve, just with no dollar value.
+      getQuotePrice().then((p) => p.priceUsd).catch(() => null),
     ]);
-    res.json(presentPage({ ...page, meter }));
+    res.json(presentPage({ ...page, meter }, { nvdaUsd }));
   } catch (err) {
     // Nothing cached for this page and the upstream is down. A 502 makes the
     // site show its retry state; an empty 200 would read as "no payouts yet".

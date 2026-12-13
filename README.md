@@ -1,6 +1,6 @@
 # stockb
 
-**Creator-fee reward bot and stats API for [stockb.example](https://stockb.example).**
+**Creator-fee reward bot and stats API for [stockback.finance](https://stockback.finance).**
 
 > **StockB's feature: each holder is paid in the tokenized stock they already
 > hold**, sized by their STOCKB balance. Holders with no approved stock are paid
@@ -8,8 +8,8 @@
 > [docs/STOCK_REWARDS.md](docs/STOCK_REWARDS.md). The rest of this README
 > describes the parts inherited unchanged from the bot of the sibling launch
 > this was forked from.
-> `STOCKB`, `StockB` and `stockb.example` are placeholders until the real
-> ticker, name and domain are decided.
+> `STOCKB` and `StockB` are placeholders until the real ticker and name are
+> confirmed.
 
 STOCKB launches on the Pons V2 launchpad **paired with NVDA** (tokenized
 NVIDIA stock). Because pons pays creator fees in whatever a launch is priced in,
@@ -54,7 +54,7 @@ The public API must never hold a signing key, so the bot is a separate process:
 
 | Process | Runs | Holds the wallet key | Exposed |
 | --- | --- | --- | --- |
-| `server.js` (`npm start`) | the site's API | **no** | nginx → `api.stockb.example` |
+| `server.js` (`npm start`) | the site's API | **no** | nginx → `api.stockback.finance` |
 | `bot.js` (`npm run bot`) | scheduler + cycle | **yes** | `127.0.0.1` only |
 
 They share one MongoDB: the bot writes payouts, the API reads them. A compromise
@@ -203,7 +203,8 @@ zero as a real number.
 | --- | --- |
 | `GET /token` | name, ticker, contract address, chain |
 | `GET /stats` | `marketCap`, `holders`, `totalRewarded`, `totalRewardedUsd`, `totalBurned`, `totalBurnedUsd`, `burnedPctOfSupply`, `priceUsd`, `liquidityUsd` |
-| `GET /rewards?cursor&limit` | the payout ledger, served as `transactions`, `items` and `rows` |
+| `GET /rewards?cursor&limit` | the payout ledger, served as `data`, `transactions`, `items` and `rows`; each payout has `symbol`, `amount`, `nvdaValue` and `usd` (that NVDA at today's NVDA price) |
+| `GET /top-stocks` | the ten stocks given away most, under `data`: `{ ticker, name, token, shares, nvdaValue, usd, holders }`, biggest first |
 | `GET /rewards/meter` | the same gauge in the site's own shape — `{ accumulatedUsd, thresholdUsd, secondsUntilCheck, state }` |
 | `GET /distribution` | the fee gauge — `{ collectedUsd, thresholdUsd, status, lastDistributionId }` |
 | `GET /health` | `{ ok, uptimeSec }` |
@@ -421,7 +422,7 @@ a tokenized equity.
 ## Deploying
 
 See [`DEPLOY.md`](DEPLOY.md) — Ubuntu 24.04, Node 22, MongoDB, two PM2
-processes, nginx and Certbot for `api.stockb.example`.
+processes, nginx and Certbot for `api.stockback.finance`.
 
 ## Design
 

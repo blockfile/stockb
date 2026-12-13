@@ -39,7 +39,7 @@ test('an airdrop row becomes the shape the site renders', () => {
     wallet: '0xholder',
     amount: 1.25,
     txHash: `0x${'b'.repeat(64)}`,
-    txUrl: `https://rh-scan.com/tx/0x${'b'.repeat(64)}`,
+    txUrl: `https://robin.etherscan.io/tx/0x${'b'.repeat(64)}`,
     at: Date.parse('2026-08-30T12:00:00.000Z'),
     symbol: 'NVDA',
     token: null,
@@ -134,7 +134,7 @@ test('every row from fetchFeedPage has a well-formed explorer link', async () =>
   page.rows.forEach((row, i) => {
     assert.match(
       row.txUrl,
-      /^https:\/\/rh-scan\.com\/tx\/0x[0-9a-f]{64}$/,
+      /^https:\/\/robin\.etherscan\.io\/tx\/0x[0-9a-f]{64}$/,
       `row ${i} must link to this chain's explorer, got ${row.txUrl}`
     );
     assert.ok(row.txUrl.endsWith(row.txHash), `row ${i} link must end with its own hash`);

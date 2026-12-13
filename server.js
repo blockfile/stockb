@@ -10,6 +10,7 @@ const { router: rewardsRouter } = require('./src/routes/rewards');
 const { router: burnsRouter } = require('./src/routes/burns');
 const { router: tokenRouter } = require('./src/routes/token');
 const { router: distributionRouter } = require('./src/routes/distribution');
+const { router: topStocksRouter } = require('./src/routes/topstocks');
 
 const app = express();
 app.disable('x-powered-by');
@@ -52,6 +53,7 @@ app.get('/', (req, res) => {
       'GET /stats',
       'GET /rewards?cursor&limit',
       'GET /rewards/meter',
+      'GET /top-stocks',
       'GET /burns?cursor&limit',
       'GET /distribution',
       'GET /health',
@@ -71,6 +73,7 @@ for (const base of ['/', '/api']) {
   app.use(base, rewardsRouter);
   app.use(base, burnsRouter);
   app.use(base, distributionRouter);
+  app.use(base, topStocksRouter);
 }
 
 app.use((req, res) => res.status(404).json({ error: 'not found' }));

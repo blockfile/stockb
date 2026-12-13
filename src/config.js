@@ -246,8 +246,9 @@ const config = {
   // Explorer link base for a transaction hash, sent with every payout row.
   // The site only falls back to its own (Ethereum) explorer when the API omits
   // txUrl, which is how reward links ended up pointing at etherscan.io for a
-  // Robinhood Chain transaction. Trailing slash included.
-  explorerTxBase: (process.env.EXPLORER_TX_BASE || 'https://rh-scan.com/tx/').replace(/\/*$/, '/'),
+  // Robinhood Chain transaction. Trailing slash included. Robinhood Chain's own
+  // etherscan (robin.etherscan.io), not mainnet etherscan.io.
+  explorerTxBase: (process.env.EXPLORER_TX_BASE || 'https://robin.etherscan.io/tx/').replace(/\/*$/, '/'),
 
   // Comma-separated allowlist of browser origins. Non-browser requests (no
   // Origin header) always pass; "*" allows any origin.

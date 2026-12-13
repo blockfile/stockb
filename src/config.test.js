@@ -13,6 +13,7 @@ const OWNED = [
   'REWARD_PCT', 'BURN_PCT', 'GAS_PCT', 'TRIGGER_MODE', 'CLAIM_EVERY_USD', 'DEV_PAYOUT_ADDRESS',
   'POLL_SCHEDULE', 'TRIGGER_SCHEDULE', 'CLAIM_EVERY_TOKENS',
   'STOCK_REWARDS', 'STOCKS', 'MIN_STOCK_USD', 'MIN_STOCK_BUY_QUOTE', 'MAX_STOCK_BUY_LOSS_PCT', 'STOCK_SLIPPAGE_BPS',
+  'EXPLORER_TX_BASE',
 ];
 
 function loadConfig(env = {}) {
@@ -163,4 +164,12 @@ test('STOCKS narrows the approved list', () => {
 test('STOCK_REWARDS=false turns the feature off: everyone is paid NVDA as before', () => {
   const config = loadConfig({ DRY_RUN: 'true', STOCK_REWARDS: 'false' });
   assert.strictEqual(config.stockRewards, false);
+});
+
+test('payout links point at Robinhood Chain\'s etherscan by default', () => {
+  assert.strictEqual(loadConfig({ DRY_RUN: 'true' }).explorerTxBase, 'https://robin.etherscan.io/tx/');
+});
+
+test('EXPLORER_TX_BASE overrides it, with the trailing slash added', () => {
+  assert.strictEqual(loadConfig({ DRY_RUN: 'true', EXPLORER_TX_BASE: 'https://example.org/tx' }).explorerTxBase, 'https://example.org/tx/');
 });

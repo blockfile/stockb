@@ -14,8 +14,9 @@ launch's bot, published without that bot's git history.
   v3 candidate paths with QuoterV2 instead.
 - **Ledger:** stock payouts store `quote_raw`/`quote_ui` (the NVDA they stood
   for). `totalRewarded` sums those, so never sum `amount_ui` across stocks.
-- **Placeholders:** `STOCKB`, `StockB` and `stockb.example` stand in for the real
-  ticker, name and domain, which are not decided yet.
+- **Placeholders:** `STOCKB` and `StockB` stand in for the real
+  ticker and name, which are not confirmed yet. The domain is stockback.finance
+  (API: api.stockback.finance).
 - **Unset on purpose:** `TOKEN_ADDRESS`, `WALLET_PRIVATE_KEY`,
   `DISPERSE_ADDRESS` (a disperser shared with a sibling launch would link the two
   projects on bubblemaps) and `HOLDER_INDEX_FROM_BLOCK`. `V4_BUYER_ADDRESS` and the pons

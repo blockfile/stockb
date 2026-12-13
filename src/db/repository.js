@@ -266,6 +266,48 @@ async function getRewardedQuoteTotal(quoteToken) {
 }
 
 /**
+ * What has been paid out in each token: shares sent, the NVDA they stood for
+ * (valued as in getRewardedQuoteTotal) and how many distinct holders got some.
+ * Real on-chain payouts only. Feeds GET /top-stocks.
+ * @returns {Promise<Array<{token:string, symbol:string|null, shares:number, nvdaValue:number, holders:number, sends:number}>>}
+ */
+async function getStockTotals(quoteToken) {
+  const db = getDb();
+  return db
+    .collection('airdrops')
+    .aggregate([
+      { $match: { status: 'ok', signature: { $regex: REAL_TX_HASH } } },
+      {
+        $group: {
+          _id: '$reward_token',
+          // Rows written before stock rewards carry no symbol; $max skips nulls.
+          symbol: { $max: '$symbol' },
+          shares: { $sum: { $ifNull: ['$amount_ui', 0] } },
+          nvdaValue: {
+            $sum: {
+              $ifNull: ['$quote_ui', { $cond: [{ $eq: ['$reward_token', quoteToken] }, { $ifNull: ['$amount_ui', 0] }, 0] }],
+            },
+          },
+          sends: { $sum: 1 },
+          recipients: { $addToSet: '$recipient' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          token: '$_id',
+          symbol: { $ifNull: ['$symbol', null] },
+          shares: 1,
+          nvdaValue: 1,
+          holders: { $size: '$recipients' },
+          sends: 1,
+        },
+      },
+    ])
+    .toArray();
+}
+
+/**
  * Everything this bot has bought and burned, summed from the buyback STEPS.
  *
  * Read from steps rather than cycles for the same reason the claim total is: a
@@ -432,4 +474,5 @@ module.exports = {
   getAirdropPage,
   getDistributedTotal,
   getRewardedQuoteTotal,
+  getStockTotals,
 };

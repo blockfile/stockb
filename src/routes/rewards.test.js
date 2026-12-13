@@ -63,6 +63,18 @@ test('each transaction says which stock it paid, since holders are paid in diffe
   assert.strictEqual(tx.nvdaValue, 0.04);
 });
 
+test('each transaction carries its dollar value: the NVDA it stood for at the NVDA price', () => {
+  const row = { id: '9', amount: 0.0724, wallet: '0xh', txHash: '0xt', txUrl: 'u', at: 0, symbol: 'TSLA', token: '0xtsla', nvdaValue: 0.2 };
+  const [tx] = presentPage({ rows: [row], nextCursor: null }, { nvdaUsd: 127.55 }).transactions;
+  assert.strictEqual(tx.usd, 25.51);
+});
+
+test('without an NVDA price a transaction\'s dollar value is null, not a made-up zero', () => {
+  const row = { id: '9', amount: 0.08, wallet: '0xh', txHash: '0xt', txUrl: 'u', at: 0, symbol: 'NVDA', token: '0xnvda', nvdaValue: 0.08 };
+  const [tx] = presentPage({ rows: [row], nextCursor: null }).transactions;
+  assert.strictEqual(tx.usd, null);
+});
+
 test('a row with no timestamp presents null, not an Invalid Date', () => {
   const out = presentPage({ rows: [{ id: 'x', amount: 1, wallet: 'w', txHash: 't', at: null }], nextCursor: null });
   assert.strictEqual(out.transactions[0].timestamp, null);
